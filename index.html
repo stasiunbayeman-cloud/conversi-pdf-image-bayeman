@@ -743,8 +743,12 @@ const batasKiri = cariBatasKiri(pageCanvas);
 const lebarKiri = batasKanan;
 const lebarKanan = pageCanvas.width - batasKiri;
 
+// JARAK ANTARA HALAMAN 1 DAN 2
+const jarakTengah = 15;
+
 // BUAT CANVAS GABUNGAN
-mergedCanvas.width = lebarKiri + lebarKanan;
+mergedCanvas.width =
+  lebarKiri + jarakTengah + lebarKanan;
 
 mergedCanvas.height = Math.max(
   pendingCanvas.height,
@@ -772,7 +776,7 @@ mergedCtx.drawImage(
 mergedCtx.drawImage(
   pageCanvas,
   batasKiri, 0, lebarKanan, pageCanvas.height,
-  lebarKiri,
+  lebarKiri + jarakTengah,
   Math.floor((mergedCanvas.height - pageCanvas.height) / 2),
   lebarKanan,
   pageCanvas.height
