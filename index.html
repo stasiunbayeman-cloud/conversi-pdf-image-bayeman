@@ -326,14 +326,6 @@ footer {
 </div>
 
 
-    <div class="setting">
-      <label for="contrast"><b>Kontras gambar</b></label>
-      <select id="contrast">
-        <option value="100">Normal</option>
-        <option value="115" selected>Lebih Jelas</option>
-        <option value="130">Kontras Tinggi</option>
-      </select>
-    </div>
 
     <button id="convertBtn" disabled>
       KONVERSI PDF KE GAMBAR
@@ -395,8 +387,7 @@ function updateProgress(percent, detail) {
 const settingIds = [
   "scale",
   "sharpness",
-  "mergeMode",
-  "contrast"
+  "mergeMode"
 ];
 
 // Ambil pengaturan terakhir saat web dibuka
@@ -496,13 +487,14 @@ updateProgress(0, "Mempersiapkan konversi...");
 
   const scale = Number(document.getElementById("scale").value);
   const sharpness = Number(document.getElementById("sharpness").value);
-  const contrast = Number(document.getElementById("contrast").value);
+
   const mergeMode = document.getElementById("mergeMode").value;
 
   let completedImages = 0;
-
- function enhanceCanvas(canvas) {
-  if (sharpness === 0 && contrast === 100) return;
+// MEMPERTAJAM TULISAN
+// MEMPERTAJAM TULISAN SAJA
+function enhanceCanvas(canvas) {
+  if (sharpness === 0) return;
 
   const ctx = canvas.getContext("2d", {
     willReadFrequently: true
@@ -518,51 +510,58 @@ updateProgress(0, "Mempersiapkan konversi...");
   const width = canvas.width;
   const height = canvas.height;
 
-  // =================================
-  // 1. KETAJAMAN TULISAN
-  // =================================
+  // KEKUATAN KETAJAMAN TULISAN
+  const kekuatanTajam = sharpness === 1 ? 0.35 : 0.65;
 
-  if (sharpness > 0) {
+  function luminance(index) {
+    return (
+      original[index] * 0.299 +
+      original[index + 1] * 0.587 +
+      original[index + 2] * 0.114
+    );
+  }
 
-    const kekuatanTajam = sharpness === 1 ? 0.35 : 0.65;
+  for (let y = 1; y < height - 1; y++) {
+    for (let x = 1; x < width - 1; x++) {
 
-    function luminance(index) {
-      return (
-        original[index] * 0.299 +
-        original[index + 1] * 0.587 +
-        original[index + 2] * 0.114
-      );
-    }
+      const index = (y * width + x) * 4;
 
-    for (let y = 1; y < height - 1; y++) {
-      for (let x = 1; x < width - 1; x++) {
+      const tengah = luminance(index);
+      const atas = luminance(index - width * 4);
+      const bawah = luminance(index + width * 4);
+      const kiri = luminance(index - 4);
+      const kanan = luminance(index + 4);
 
-        const index = (y * width + x) * 4;
+      const rataRata =
+        (atas + bawah + kiri + kanan) / 4;
 
-        const tengah = luminance(index);
+      const perbedaan = tengah - rataRata;
 
-        const atas = luminance(index - width * 4);
-        const bawah = luminance(index + width * 4);
-        const kiri = luminance(index - 4);
-        const kanan = luminance(index + 4);
+      // DETEKSI TEPI TULISAN
+      const kontrasTepi = Math.abs(perbedaan);
 
-        const rataRata =
-          (atas + bawah + kiri + kanan) / 4;
+      // Hindari perubahan pada area datar dan perubahan tonal yang lemah
+      if (kontrasTepi < 12 || kontrasTepi > 150) {
+        continue;
+      }
 
-        const perbedaan =
-          (tengah - rataRata) * kekuatanTajam;
+      // Pertajam detail tepi tanpa mengubah area lainnya
+      const hasilTajam = perbedaan * kekuatanTajam;
 
-        // Pertajam detail tanpa mengubah warna secara langsung
-        for (let c = 0; c < 3; c++) {
-          data[index + c] = Math.max(
-            0,
-            Math.min(255, original[index + c] + perbedaan)
-          );
-        }
+      for (let c = 0; c < 3; c++) {
+        data[index + c] = Math.max(
+          0,
+          Math.min(
+            255,
+            original[index + c] + hasilTajam
+          )
+        );
       }
     }
   }
 
+  ctx.putImageData(imageData, 0, 0);
+}
   // =================================
   // 2. KONTRAS GAMBAR TERPISAH
   // =================================
