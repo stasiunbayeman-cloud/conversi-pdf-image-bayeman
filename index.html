@@ -963,21 +963,20 @@ setTimeout(() => {
   const firstDownload = results.querySelector(".download-btn");
 
   if (firstDownload) {
-firstDownload.scrollIntoView({
-  behavior: "smooth",
-  block: "center"
-});
+    const posisi =
+      firstDownload.getBoundingClientRect().top +
+      window.scrollY - 100;
 
-window.scrollBy({
-  top: -80,
-  behavior: "smooth"
-});
+    window.scrollTo({
+      top: posisi,
+      behavior: "smooth"
+    });
 
     firstDownload.focus({
       preventScroll: true
     });
   }
-}, 500);
+}, 700);
 
 status.textContent =
   "BERHASIL! " + completedImages +
