@@ -816,17 +816,24 @@ const batasKiri = cariBatasKiri(pageCanvas);
 const lebarKiri = batasKanan;
 const lebarKanan = pageCanvas.width - batasKiri;
 
+// PENGATURAN TEPI PUTIH
+const tepiPutih = 8;
+
 // JARAK ANTARA HALAMAN 1 DAN 2
 const jarakTengah = 15;
 
+// POSISI TURUN HALAMAN 2
+const posisiHalaman2 = 155;
+
 // BUAT CANVAS GABUNGAN
 mergedCanvas.width =
-  lebarKiri + jarakTengah + lebarKanan;
+  lebarKiri + jarakTengah + lebarKanan + (tepiPutih * 2);
 
-mergedCanvas.height = Math.max(
-  pendingCanvas.height,
-  pageCanvas.height
-);
+mergedCanvas.height =
+  Math.max(
+    pendingCanvas.height,
+    posisiHalaman2 + pageCanvas.height
+  ) + tepiPutih * 2;
 
 const mergedCtx = mergedCanvas.getContext("2d");
 
@@ -839,17 +846,19 @@ mergedCtx.fillRect(
 mergedCtx.drawImage(
   pendingCanvas,
   0, 0, lebarKiri, pendingCanvas.height,
-  0,
-  Math.floor((mergedCanvas.height - pendingCanvas.height) / 2),
+  tepiPutih,
+  tepiPutih +
+    Math.floor((mergedCanvas.height - tepiPutih * 2 - pendingCanvas.height) / 2),
   lebarKiri,
   pendingCanvas.height
 );
+
 // HALAMAN 2
 mergedCtx.drawImage(
   pageCanvas,
   batasKiri, 0, lebarKanan, pageCanvas.height,
-  lebarKiri + jarakTengah,
-  155,
+  tepiPutih + lebarKiri + jarakTengah,
+  tepiPutih + posisiHalaman2,
   lebarKanan,
   pageCanvas.height
 );
