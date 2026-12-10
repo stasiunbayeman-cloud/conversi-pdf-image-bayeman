@@ -465,15 +465,7 @@ if (window.pdfjsLib) {
 let selectedFiles = [];
 
 const dropZone = document.getElementById("dropZone");
-  // SAAT HALAMAN DIBUKA, ARAHKAN KE PILIHAN PDF
-window.addEventListener("load", function() {
-  setTimeout(() => {
-    dropZone.scrollIntoView({
-      behavior: "smooth",
-      block: "center"
-    });
-  }, 200);
-});
+
 
 function setFiles(files) {
   selectedFiles = Array.from(files).filter(file =>
