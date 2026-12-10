@@ -341,8 +341,8 @@ footer {
 
   </section>
 
-  <section class="panel">
-    <h3>2. Pengaturan Gambar</h3>
+  <section class="panel" id="convertPanel">
+  <h3>2. Pengaturan Gambar</h3>
 
     <div class="setting">
       <label for="scale"><b>Resolusi gambar</b></label>
@@ -465,6 +465,15 @@ if (window.pdfjsLib) {
 let selectedFiles = [];
 
 const dropZone = document.getElementById("dropZone");
+  // SAAT HALAMAN DIBUKA, ARAHKAN KE PILIHAN PDF
+window.addEventListener("load", function() {
+  setTimeout(() => {
+    dropZone.scrollIntoView({
+      behavior: "smooth",
+      block: "center"
+    });
+  }, 200);
+});
 
 function setFiles(files) {
   selectedFiles = Array.from(files).filter(file =>
@@ -480,6 +489,15 @@ function setFiles(files) {
       : "Belum ada file PDF yang dipilih";
 
   convertBtn.disabled = selectedFiles.length === 0;
+  // OTOMATIS ARAHKAN KE PENGATURAN DAN KONVERSI
+if (selectedFiles.length > 0) {
+  setTimeout(() => {
+    document.getElementById("convertPanel").scrollIntoView({
+      behavior: "smooth",
+      block: "start"
+    });
+  }, 300);
+}
 }
 
 pdfFile.addEventListener("change", function() {
@@ -874,6 +892,21 @@ mergedCtx.drawImage(
     }
 
    updateProgress(100, "Konversi selesai!");
+    // OTOMATIS ARAHKAN KE HASIL DAN TOMBOL UNDUH PNG
+setTimeout(() => {
+  resultPanel.scrollIntoView({
+    behavior: "smooth",
+    block: "start"
+  });
+
+  const firstDownload = results.querySelector(".download-btn");
+
+  if (firstDownload) {
+    setTimeout(() => {
+      firstDownload.focus({ preventScroll: true });
+    }, 700);
+  }
+}, 300);
 
 status.textContent =
   "BERHASIL! " + completedImages +
