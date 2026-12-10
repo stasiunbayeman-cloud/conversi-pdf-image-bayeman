@@ -683,43 +683,95 @@ updateProgress(
 // GABUNGKAN DUA HALAMAN MENJADI LANDSCAPE
 const mergedCanvas = document.createElement("canvas");
 
-// POTONG MARGIN PUTIH DI BAGIAN TENGAH
-const potongTengah = 10;
+// DETEKSI BATAS ISI HALAMAN
+function cariBatasKanan(canvas) {
+  const ctx = canvas.getContext("2d");
+  const data = ctx.getImageData(
+    0, 0, canvas.width, canvas.height
+  ).data;
 
-// Ukuran halaman setelah dipotong
-const lebarKiri = pendingCanvas.width - potongTengah;
-const lebarKanan = pageCanvas.width - potongTengah;
+  for (let x = canvas.width - 1; x >= 0; x--) {
+    let jumlah = 0;
 
-// Ukuran gambar gabungan
+    for (let y = 0; y < canvas.height; y++) {
+      const p = (y * canvas.width + x) * 4;
+
+      if (
+        data[p] < 245 ||
+        data[p + 1] < 245 ||
+        data[p + 2] < 245
+      ) {
+        jumlah++;
+        if (jumlah >= 2) return x + 1;
+      }
+    }
+  }
+
+  return canvas.width;
+}
+
+function cariBatasKiri(canvas) {
+  const ctx = canvas.getContext("2d");
+  const data = ctx.getImageData(
+    0, 0, canvas.width, canvas.height
+  ).data;
+
+  for (let x = 0; x < canvas.width; x++) {
+    let jumlah = 0;
+
+    for (let y = 0; y < canvas.height; y++) {
+      const p = (y * canvas.width + x) * 4;
+
+      if (
+        data[p] < 245 ||
+        data[p + 1] < 245 ||
+        data[p + 2] < 245
+      ) {
+        jumlah++;
+        if (jumlah >= 2) return x;
+      }
+    }
+  }
+
+  return 0;
+}
+
+// POTONG MARGIN PUTIH BAGIAN TENGAH
+const batasKanan = cariBatasKanan(pendingCanvas);
+const batasKiri = cariBatasKiri(pageCanvas);
+
+const lebarKiri = batasKanan;
+const lebarKanan = pageCanvas.width - batasKiri;
+
+// BUAT CANVAS GABUNGAN
 mergedCanvas.width = lebarKiri + lebarKanan;
 
-mergedCanvas.height =
-  Math.max(pendingCanvas.height, pageCanvas.height);
+mergedCanvas.height = Math.max(
+  pendingCanvas.height,
+  pageCanvas.height
+);
 
 const mergedCtx = mergedCanvas.getContext("2d");
 
-// Latar belakang putih
 mergedCtx.fillStyle = "#FFFFFF";
 mergedCtx.fillRect(
   0, 0, mergedCanvas.width, mergedCanvas.height
 );
 
-// HALAMAN 1: potong sisi kanan
+// HALAMAN 1
 mergedCtx.drawImage(
   pendingCanvas,
-  0, 0,
-  lebarKiri, pendingCanvas.height,
+  0, 0, lebarKiri, pendingCanvas.height,
   0,
   Math.floor((mergedCanvas.height - pendingCanvas.height) / 2),
   lebarKiri,
   pendingCanvas.height
 );
 
-// HALAMAN 2: potong sisi kiri
+// HALAMAN 2
 mergedCtx.drawImage(
   pageCanvas,
-  potongTengah, 0,
-  lebarKanan, pageCanvas.height,
+  batasKiri, 0, lebarKanan, pageCanvas.height,
   lebarKiri,
   Math.floor((mergedCanvas.height - pageCanvas.height) / 2),
   lebarKanan,
