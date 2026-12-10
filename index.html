@@ -842,13 +842,21 @@ function rapikanTepiPutih(canvas) {
 
   const temp = document.createElement("canvas");
 
-  temp.width = maxX - minX + 1;
-  temp.height = maxY - minY + 1;
+  // JARAK TEPI GAMBAR
+const padding = 8;
+
+const awalX = Math.max(0, minX - padding);
+const awalY = Math.max(0, minY - padding);
+const akhirX = Math.min(canvas.width - 1, maxX + padding);
+const akhirY = Math.min(canvas.height - 1, maxY + padding);
+
+temp.width = akhirX - awalX + 1;
+temp.height = akhirY - awalY + 1;
 
   temp.getContext("2d").drawImage(
     canvas,
-    minX, minY,
-    temp.width, temp.height,
+    awalX, awalY,
+temp.width, temp.height,
     0, 0,
     temp.width, temp.height
   );
