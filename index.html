@@ -826,17 +826,15 @@ mergedCtx.drawImage(
   lebarKiri,
   pendingCanvas.height
 );
-
 // HALAMAN 2
 mergedCtx.drawImage(
   pageCanvas,
   batasKiri, 0, lebarKanan, pageCanvas.height,
   lebarKiri + jarakTengah,
-  Math.floor((mergedCanvas.height - pageCanvas.height) / 2) + 20,
+  50,
   lebarKanan,
   pageCanvas.height
 );
-
         await showResult(
           mergedCanvas,
           safeName + "-halaman-" +
