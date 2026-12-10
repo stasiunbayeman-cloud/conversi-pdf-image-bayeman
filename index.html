@@ -208,7 +208,61 @@ footer {
   white-space: pre-line;
   line-height: 1.7;
 }
+/* PROGRESS BAR KONVERSI */
+#progressWrap {
+  width: 100%;
+  max-width: 650px;
+  margin: 18px auto;
+  padding: 16px;
+  background: #ffffff;
+  border: 1px solid #d7e3f0;
+  border-radius: 12px;
+  box-shadow: 0 3px 12px rgba(18, 59, 112, 0.08);
+}
 
+.progress-header,
+.progress-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+
+.progress-header {
+  margin-bottom: 10px;
+  color: #123B70;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+#progressPercent {
+  color: #174A82;
+  font-size: 22px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.progress-track {
+  width: 100%;
+  height: 12px;
+  overflow: hidden;
+  background: #e5edf6;
+  border-radius: 20px;
+}
+
+#progressFill {
+  width: 0%;
+  height: 100%;
+  background: linear-gradient(90deg, #174A82, #3995e8);
+  border-radius: 20px;
+  transition: width 0.25s ease;
+}
+
+.progress-footer {
+  margin-top: 9px;
+  color: #64748b;
+  font-size: 11px;
+}
 </style>
 </head>
 
@@ -286,6 +340,21 @@ footer {
     </button>
 
     <div id="status"></div>
+    <div id="progressWrap" hidden>
+  <div class="progress-header">
+    <span>PROSES KONVERSI PDF</span>
+    <strong id="progressPercent">0%</strong>
+  </div>
+
+  <div class="progress-track">
+    <div id="progressFill"></div>
+  </div>
+
+  <div class="progress-footer">
+    <span id="progressDetail">Menunggu proses...</span>
+    <span>Harap tunggu</span>
+  </div>
+</div>
   </section>
 
   <section class="panel" id="resultPanel" hidden>
@@ -306,6 +375,18 @@ footer {
 const pdfFile = document.getElementById("pdfFile");
 const fileName = document.getElementById("fileName");
 const convertBtn = document.getElementById("convertBtn");
+  const progressWrap = document.getElementById("progressWrap");
+const progressFill = document.getElementById("progressFill");
+const progressPercent = document.getElementById("progressPercent");
+const progressDetail = document.getElementById("progressDetail");
+
+function updateProgress(percent, detail) {
+  const value = Math.max(0, Math.min(100, Math.round(percent)));
+
+  progressFill.style.width = value + "%";
+  progressPercent.textContent = value + "%";
+  progressDetail.textContent = detail;
+}
   
 // =================================
 // SIMPAN PENGATURAN TERAKHIR
@@ -403,6 +484,8 @@ convertBtn.addEventListener("click", async function() {
   }
 
   convertBtn.disabled = true;
+  progressWrap.hidden = false;
+updateProgress(0, "Mempersiapkan konversi...");
 
   const status = document.getElementById("status");
   const results = document.getElementById("results");
@@ -559,12 +642,22 @@ convertBtn.addEventListener("click", async function() {
         pageCanvas.width = Math.ceil(viewport.width);
         pageCanvas.height = Math.ceil(viewport.height);
 
-        await page.render({
-          canvasContext: pageCtx,
-          viewport: viewport
-        }).promise;
+       await page.render({
+  canvasContext: pageCtx,
+  viewport: viewport
+}).promise;
 
-        enhanceCanvas(pageCanvas);
+enhanceCanvas(pageCanvas);
+
+// UPDATE PERSENTASE PROSES
+const progress =
+  ((f + (i / pdf.numPages)) / selectedFiles.length) * 100;
+
+updateProgress(
+  progress,
+  "PDF " + (f + 1) + "/" + selectedFiles.length +
+  " | Memproses halaman " + i + "/" + pdf.numPages
+);
 
         // MODE SATU HALAMAN SATU GAMBAR
         if (mergeMode === "single") {
@@ -656,9 +749,11 @@ convertBtn.addEventListener("click", async function() {
       await pdf.destroy();
     }
 
-    status.textContent =
-      "BERHASIL! " + completedImages +
-      " gambar PNG selesai dibuat.";
+   updateProgress(100, "Konversi selesai!");
+
+status.textContent =
+  "BERHASIL! " + completedImages +
+  " gambar PNG selesai dibuat.";
 
   } catch (error) {
     console.error(error);
