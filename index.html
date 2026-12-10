@@ -957,10 +957,15 @@ setTimeout(() => {
   const firstDownload = results.querySelector(".download-btn");
 
   if (firstDownload) {
-    firstDownload.scrollIntoView({
-      behavior: "smooth",
-      block: "center"
-    });
+firstDownload.scrollIntoView({
+  behavior: "smooth",
+  block: "center"
+});
+
+window.scrollBy({
+  top: -80,
+  behavior: "smooth"
+});
 
     firstDownload.focus({
       preventScroll: true
