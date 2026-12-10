@@ -683,8 +683,11 @@ updateProgress(
         // GABUNGKAN DUA HALAMAN MENJADI LANDSCAPE
         const mergedCanvas = document.createElement("canvas");
 
-        mergedCanvas.width =
-          pendingCanvas.width + pageCanvas.width;
+        // Jarak sempit antara halaman kiri dan kanan
+const jarakTengah = 5;
+
+mergedCanvas.width =
+  pendingCanvas.width + jarakTengah + pageCanvas.width;
 
         mergedCanvas.height =
           Math.max(pendingCanvas.height, pageCanvas.height);
