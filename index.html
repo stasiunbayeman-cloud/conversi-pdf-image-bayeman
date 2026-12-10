@@ -306,6 +306,38 @@ footer {
 const pdfFile = document.getElementById("pdfFile");
 const fileName = document.getElementById("fileName");
 const convertBtn = document.getElementById("convertBtn");
+  
+// =================================
+// SIMPAN PENGATURAN TERAKHIR
+// =================================
+
+const settingIds = [
+  "scale",
+  "sharpness",
+  "mergeMode",
+  "contrast"
+];
+
+// Ambil pengaturan terakhir saat web dibuka
+settingIds.forEach(id => {
+  const element = document.getElementById(id);
+  const savedValue = localStorage.getItem("bym_" + id);
+
+  if (savedValue !== null) {
+    const optionExists = Array.from(element.options)
+      .some(option => option.value === savedValue);
+
+    if (optionExists) {
+      element.value = savedValue;
+    }
+  }
+
+  // Simpan setiap kali pilihan diubah
+  element.addEventListener("change", function() {
+    localStorage.setItem("bym_" + id, this.value);
+  });
+});
+
 
 if (window.pdfjsLib) {
   pdfjsLib.GlobalWorkerOptions.workerSrc =
