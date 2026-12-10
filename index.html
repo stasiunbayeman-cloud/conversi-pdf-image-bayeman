@@ -263,6 +263,51 @@ footer {
   color: #64748b;
   font-size: 11px;
 }
+/* TOMBOL UNDUH PNG */
+.download-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+
+  padding: 11px 22px;
+  margin: 12px 0 5px;
+
+  background: linear-gradient(135deg, #174A82, #2878C8);
+  color: #fff !important;
+
+  text-decoration: none !important;
+  border: none;
+  border-radius: 9px;
+
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.6px;
+
+  box-shadow: 0 4px 10px rgba(23, 74, 130, 0.22);
+  transition: all 0.25s ease;
+}
+
+.download-btn:hover {
+  background: linear-gradient(135deg, #123B70, #1D63AD);
+  transform: translateY(-2px);
+  box-shadow: 0 7px 15px rgba(23, 74, 130, 0.3);
+}
+
+.download-btn:active {
+  transform: scale(0.96);
+}
+
+.download-icon {
+  width: 19px;
+  height: 19px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex-shrink: 0;
+}
 </style>
 </head>
 
@@ -588,10 +633,19 @@ function enhanceCanvas(canvas) {
     img.src = url;
     img.alt = pageLabel;
 
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = fileName;
-    link.textContent = "⬇ Unduh PNG";
+ const link = document.createElement("a");
+link.href = url;
+link.download = fileName;
+link.className = "download-btn";
+
+link.innerHTML = `
+  <svg viewBox="0 0 24 24" class="download-icon">
+    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+    <path d="M7 10l5 5 5-5"/>
+    <path d="M12 15V3"/>
+  </svg>
+  <span>UNDUH PNG</span>
+`;
 
     card.append(
       title,
