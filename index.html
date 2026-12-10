@@ -562,31 +562,7 @@ function enhanceCanvas(canvas) {
 
   ctx.putImageData(imageData, 0, 0);
 }
-  // =================================
-  // 2. KONTRAS GAMBAR TERPISAH
-  // =================================
 
-  if (contrast !== 100) {
-
-    const faktorKontras = contrast / 100;
-
-    for (let i = 0; i < data.length; i += 4) {
-
-      for (let c = 0; c < 3; c++) {
-
-        data[i + c] = Math.max(
-          0,
-          Math.min(
-            255,
-            (data[i + c] - 128) * faktorKontras + 128
-          )
-        );
-      }
-    }
-  }
-
-  ctx.putImageData(imageData, 0, 0);
-}
   // MEMBUAT GAMBAR PNG
   async function canvasToBlob(canvas) {
     return new Promise((resolve, reject) => {
