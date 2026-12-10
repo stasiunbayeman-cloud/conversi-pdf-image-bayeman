@@ -262,6 +262,15 @@ footer {
         <option value="2">Sangat Tajam</option>
       </select>
     </div>
+    
+<div class="setting">
+  <label for="mergeMode"><b>Mode hasil gambar</b></label>
+  <select id="mergeMode">
+    <option value="single">Satu halaman = satu gambar</option>
+    <option value="landscape" selected>2 halaman = 1 gambar Landscape</option>
+  </select>
+</div>
+
 
     <div class="setting">
       <label for="contrast"><b>Kontras gambar</b></label>
@@ -373,18 +382,119 @@ convertBtn.addEventListener("click", async function() {
   const scale = Number(document.getElementById("scale").value);
   const sharpness = Number(document.getElementById("sharpness").value);
   const contrast = Number(document.getElementById("contrast").value);
+  const mergeMode = document.getElementById("mergeMode").value;
 
-  let totalPages = 0;
-  let completedPages = 0;
+  let completedImages = 0;
+
+  // MEMPERTAJAM DAN MENGATUR KONTRAS
+  function enhanceCanvas(canvas) {
+    if (sharpness === 0 && contrast === 100) return;
+
+    const ctx = canvas.getContext("2d", {
+      willReadFrequently: true
+    });
+
+    const imageData = ctx.getImageData(
+      0, 0, canvas.width, canvas.height
+    );
+
+    const data = imageData.data;
+    const original = new Uint8ClampedArray(data);
+
+    const factor = 259 * (contrast + 255) /
+      (255 * (259 - contrast));
+
+    for (let y = 0; y < canvas.height; y++) {
+      for (let x = 0; x < canvas.width; x++) {
+        const index = (y * canvas.width + x) * 4;
+
+        for (let c = 0; c < 3; c++) {
+          let value = original[index + c];
+
+          if (sharpness > 0) {
+            const neighbors = [];
+
+            for (const [dx, dy] of [
+              [-1,0], [1,0], [0,-1], [0,1]
+            ]) {
+              const nx = x + dx;
+              const ny = y + dy;
+
+              if (
+                nx >= 0 && nx < canvas.width &&
+                ny >= 0 && ny < canvas.height
+              ) {
+                neighbors.push(
+                  original[(ny * canvas.width + nx) * 4 + c]
+                );
+              }
+            }
+
+            const average =
+              neighbors.reduce((a,b) => a+b, 0) /
+              neighbors.length;
+
+            value += (value - average) * sharpness * 0.5;
+          }
+
+          data[index + c] = Math.max(0, Math.min(255,
+            factor * (value - 128) + 128
+          ));
+        }
+      }
+    }
+
+    ctx.putImageData(imageData, 0, 0);
+  }
+
+  // MEMBUAT GAMBAR PNG
+  async function canvasToBlob(canvas) {
+    return new Promise((resolve, reject) => {
+      canvas.toBlob(blob => {
+        if (blob) resolve(blob);
+        else reject(new Error("Gagal membuat gambar PNG."));
+      }, "image/png");
+    });
+  }
+
+  // MENAMPILKAN HASIL
+  async function showResult(canvas, fileName, pageLabel) {
+    const blob = await canvasToBlob(canvas);
+    const url = URL.createObjectURL(blob);
+
+    const card = document.createElement("div");
+    card.className = "page-result";
+
+    const title = document.createElement("h4");
+    title.textContent = pageLabel;
+
+    const img = document.createElement("img");
+    img.src = url;
+    img.alt = pageLabel;
+
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = fileName;
+    link.textContent = "⬇ Unduh PNG";
+
+    card.append(
+      title,
+      img,
+      document.createElement("br"),
+      link
+    );
+
+    results.appendChild(card);
+    completedImages++;
+  }
 
   try {
     for (let f = 0; f < selectedFiles.length; f++) {
-
       const selectedFile = selectedFiles[f];
 
       status.textContent =
-        "Membaca PDF " + (f + 1) + " dari " + selectedFiles.length +
-        ": " + selectedFile.name;
+        "Membaca PDF " + (f + 1) + " dari " +
+        selectedFiles.length + "...";
 
       const buffer = await selectedFile.arrayBuffer();
 
@@ -392,139 +502,138 @@ convertBtn.addEventListener("click", async function() {
         data: new Uint8Array(buffer)
       }).promise;
 
-      totalPages += pdf.numPages;
+      const safeName = selectedFile.name
+        .replace(/\.pdf$/i, "")
+        .replace(/[\\/:*?"<>|]/g, "_");
 
+      let pendingCanvas = null;
+      let pendingPageNumber = null;
+
+      // PROSES SETIAP HALAMAN
       for (let i = 1; i <= pdf.numPages; i++) {
-
         status.textContent =
-          "Memproses PDF " + (f + 1) + "/" + selectedFiles.length +
-          " | Halaman " + i + "/" + pdf.numPages;
+          "PDF " + (f + 1) + "/" + selectedFiles.length +
+          " | Memproses halaman " + i +
+          "/" + pdf.numPages;
 
         const page = await pdf.getPage(i);
         const viewport = page.getViewport({ scale });
 
-        const canvas = document.createElement("canvas");
-        const ctx = canvas.getContext("2d", {
+        const pageCanvas = document.createElement("canvas");
+        const pageCtx = pageCanvas.getContext("2d", {
           willReadFrequently: true
         });
 
-        canvas.width = Math.ceil(viewport.width);
-        canvas.height = Math.ceil(viewport.height);
+        pageCanvas.width = Math.ceil(viewport.width);
+        pageCanvas.height = Math.ceil(viewport.height);
 
         await page.render({
-          canvasContext: ctx,
+          canvasContext: pageCtx,
           viewport: viewport
         }).promise;
 
-        if (sharpness > 0 || contrast !== 100) {
-          const imageData = ctx.getImageData(
-            0, 0, canvas.width, canvas.height
+        enhanceCanvas(pageCanvas);
+
+        // MODE SATU HALAMAN SATU GAMBAR
+        if (mergeMode === "single") {
+          await showResult(
+            pageCanvas,
+            safeName + "-halaman-" + i + ".png",
+            safeName + " - Halaman " + i
           );
 
-          const data = imageData.data;
-          const original = new Uint8ClampedArray(data);
+          pageCanvas.width = 0;
+          pageCanvas.height = 0;
 
-          const factor = 259 * (contrast + 255) /
-            (255 * (259 - contrast));
-
-          for (let y = 0; y < canvas.height; y++) {
-            for (let x = 0; x < canvas.width; x++) {
-              const index = (y * canvas.width + x) * 4;
-
-              for (let c = 0; c < 3; c++) {
-                let value = original[index + c];
-
-                if (sharpness > 0) {
-                  const neighbors = [];
-
-                  for (const [dx, dy] of [
-                    [-1,0], [1,0], [0,-1], [0,1]
-                  ]) {
-                    const nx = x + dx;
-                    const ny = y + dy;
-
-                    if (
-                      nx >= 0 && nx < canvas.width &&
-                      ny >= 0 && ny < canvas.height
-                    ) {
-                      neighbors.push(
-                        original[(ny * canvas.width + nx) * 4 + c]
-                      );
-                    }
-                  }
-
-                  const average =
-                    neighbors.reduce((a,b) => a+b,0) /
-                    neighbors.length;
-
-                  value = value +
-                    (value - average) * sharpness * 0.5;
-                }
-
-                data[index + c] = Math.max(0, Math.min(255,
-                  factor * (value - 128) + 128
-                ));
-              }
-            }
-          }
-
-          ctx.putImageData(imageData, 0, 0);
+          continue;
         }
 
-        const blob = await new Promise(resolve =>
-          canvas.toBlob(resolve, "image/png")
+        // SIMPAN HALAMAN PERTAMA
+        if (pendingCanvas === null) {
+          pendingCanvas = pageCanvas;
+          pendingPageNumber = i;
+          continue;
+        }
+
+        // GABUNGKAN DUA HALAMAN MENJADI LANDSCAPE
+        const mergedCanvas = document.createElement("canvas");
+
+        mergedCanvas.width =
+          pendingCanvas.width + pageCanvas.width;
+
+        mergedCanvas.height =
+          Math.max(pendingCanvas.height, pageCanvas.height);
+
+        const mergedCtx = mergedCanvas.getContext("2d");
+
+        // Latar belakang putih
+        mergedCtx.fillStyle = "#FFFFFF";
+        mergedCtx.fillRect(
+          0, 0, mergedCanvas.width, mergedCanvas.height
         );
 
-        if (!blob) {
-          throw new Error("Gagal membuat gambar PNG.");
-        }
+        // Halaman pertama di sebelah kiri
+        mergedCtx.drawImage(
+          pendingCanvas,
+          0,
+          Math.floor((mergedCanvas.height - pendingCanvas.height) / 2)
+        );
 
-        const url = URL.createObjectURL(blob);
+        // Halaman kedua di sebelah kanan
+        mergedCtx.drawImage(
+          pageCanvas,
+          pendingCanvas.width,
+          Math.floor((mergedCanvas.height - pageCanvas.height) / 2)
+        );
 
-        const card = document.createElement("div");
-        card.className = "page-result";
+        await showResult(
+          mergedCanvas,
+          safeName + "-halaman-" +
+          pendingPageNumber + "-" + i + "-landscape.png",
+          safeName + " - Halaman " +
+          pendingPageNumber + " + " + i + " (Landscape)"
+        );
 
-        const title = document.createElement("h4");
-        title.textContent =
-          selectedFile.name + " - Halaman " + i;
+        // HAPUS CANVAS SEMENTARA
+        pendingCanvas.width = 0;
+        pendingCanvas.height = 0;
+        pageCanvas.width = 0;
+        pageCanvas.height = 0;
+        mergedCanvas.width = 0;
+        mergedCanvas.height = 0;
 
-        const img = document.createElement("img");
-        img.src = url;
-        img.alt = "Hasil halaman " + i;
+        pendingCanvas = null;
+        pendingPageNumber = null;
+      }
 
-        const link = document.createElement("a");
-        link.href = url;
+      // JIKA JUMLAH HALAMAN GANJIL
+      // HALAMAN TERAKHIR DIBUAT SENDIRI
+      if (pendingCanvas !== null) {
+        await showResult(
+          pendingCanvas,
+          safeName + "-halaman-" +
+          pendingPageNumber + ".png",
+          safeName + " - Halaman " +
+          pendingPageNumber + " (Sendiri)"
+        );
 
-        const safeName = selectedFile.name
-          .replace(/\.pdf$/i, "")
-          .replace(/[\\/:*?"<>|]/g, "_");
-
-        link.download =
-          safeName + "-halaman-" + i + ".png";
-
-        link.textContent = "⬇ Unduh PNG";
-
-        card.append(title, img, document.createElement("br"), link);
-        results.appendChild(card);
-
-        completedPages++;
-
-        canvas.width = 0;
-        canvas.height = 0;
+        pendingCanvas.width = 0;
+        pendingCanvas.height = 0;
       }
 
       await pdf.destroy();
     }
 
     status.textContent =
-      "BERHASIL! " + selectedFiles.length +
-      " file PDF dan " + completedPages +
-      " halaman selesai dikonversi.";
+      "BERHASIL! " + completedImages +
+      " gambar PNG selesai dibuat.";
 
   } catch (error) {
     console.error(error);
+
     status.textContent =
       "Terjadi kesalahan: " + error.message;
+
   } finally {
     convertBtn.disabled = false;
   }
