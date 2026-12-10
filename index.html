@@ -501,67 +501,93 @@ updateProgress(0, "Mempersiapkan konversi...");
 
   let completedImages = 0;
 
-  // MEMPERTAJAM DAN MENGATUR KONTRAS
-  function enhanceCanvas(canvas) {
-    if (sharpness === 0 && contrast === 100) return;
+ function enhanceCanvas(canvas) {
+  if (sharpness === 0 && contrast === 100) return;
 
-    const ctx = canvas.getContext("2d", {
-      willReadFrequently: true
-    });
+  const ctx = canvas.getContext("2d", {
+    willReadFrequently: true
+  });
 
-    const imageData = ctx.getImageData(
-      0, 0, canvas.width, canvas.height
-    );
+  const imageData = ctx.getImageData(
+    0, 0, canvas.width, canvas.height
+  );
 
-    const data = imageData.data;
-    const original = new Uint8ClampedArray(data);
+  const data = imageData.data;
+  const original = new Uint8ClampedArray(data);
 
-    const factor = 259 * (contrast + 255) /
-      (255 * (259 - contrast));
+  const width = canvas.width;
+  const height = canvas.height;
 
-    for (let y = 0; y < canvas.height; y++) {
-      for (let x = 0; x < canvas.width; x++) {
-        const index = (y * canvas.width + x) * 4;
+  // =================================
+  // 1. KETAJAMAN TULISAN
+  // =================================
 
+  if (sharpness > 0) {
+
+    const kekuatanTajam = sharpness === 1 ? 0.35 : 0.65;
+
+    function luminance(index) {
+      return (
+        original[index] * 0.299 +
+        original[index + 1] * 0.587 +
+        original[index + 2] * 0.114
+      );
+    }
+
+    for (let y = 1; y < height - 1; y++) {
+      for (let x = 1; x < width - 1; x++) {
+
+        const index = (y * width + x) * 4;
+
+        const tengah = luminance(index);
+
+        const atas = luminance(index - width * 4);
+        const bawah = luminance(index + width * 4);
+        const kiri = luminance(index - 4);
+        const kanan = luminance(index + 4);
+
+        const rataRata =
+          (atas + bawah + kiri + kanan) / 4;
+
+        const perbedaan =
+          (tengah - rataRata) * kekuatanTajam;
+
+        // Pertajam detail tanpa mengubah warna secara langsung
         for (let c = 0; c < 3; c++) {
-          let value = original[index + c];
-
-          if (sharpness > 0) {
-            const neighbors = [];
-
-            for (const [dx, dy] of [
-              [-1,0], [1,0], [0,-1], [0,1]
-            ]) {
-              const nx = x + dx;
-              const ny = y + dy;
-
-              if (
-                nx >= 0 && nx < canvas.width &&
-                ny >= 0 && ny < canvas.height
-              ) {
-                neighbors.push(
-                  original[(ny * canvas.width + nx) * 4 + c]
-                );
-              }
-            }
-
-            const average =
-              neighbors.reduce((a,b) => a+b, 0) /
-              neighbors.length;
-
-            value += (value - average) * sharpness * 0.5;
-          }
-
-          data[index + c] = Math.max(0, Math.min(255,
-            factor * (value - 128) + 128
-          ));
+          data[index + c] = Math.max(
+            0,
+            Math.min(255, original[index + c] + perbedaan)
+          );
         }
       }
     }
-
-    ctx.putImageData(imageData, 0, 0);
   }
 
+  // =================================
+  // 2. KONTRAS GAMBAR TERPISAH
+  // =================================
+
+  if (contrast !== 100) {
+
+    const faktorKontras = contrast / 100;
+
+    for (let i = 0; i < data.length; i += 4) {
+
+      for (let c = 0; c < 3; c++) {
+
+        data[i + c] = Math.max(
+          0,
+          Math.min(
+            255,
+            (data[i + c] - 128) * faktorKontras + 128
+          )
+        );
+      }
+    }
+  }
+
+  ctx.putImageData(imageData, 0, 0);
+}
   // MEMBUAT GAMBAR PNG
   async function canvasToBlob(canvas) {
     return new Promise((resolve, reject) => {
