@@ -782,17 +782,20 @@ function cariBatasKanan(canvas) {
 
   return canvas.width;
 }
-
-function cariBatasKiri(canvas) {
+// MEMOTONG TEPI PUTIH LUAR GAMBAR
+function rapikanTepiPutih(canvas) {
   const ctx = canvas.getContext("2d");
   const data = ctx.getImageData(
     0, 0, canvas.width, canvas.height
   ).data;
 
-  for (let x = 0; x < canvas.width; x++) {
-    let jumlah = 0;
+  let minX = canvas.width;
+  let minY = canvas.height;
+  let maxX = -1;
+  let maxY = -1;
 
-    for (let y = 0; y < canvas.height; y++) {
+  for (let y = 0; y < canvas.height; y++) {
+    for (let x = 0; x < canvas.width; x++) {
       const p = (y * canvas.width + x) * 4;
 
       if (
@@ -800,15 +803,34 @@ function cariBatasKiri(canvas) {
         data[p + 1] < 245 ||
         data[p + 2] < 245
       ) {
-        jumlah++;
-        if (jumlah >= 2) return x;
+        minX = Math.min(minX, x);
+        minY = Math.min(minY, y);
+        maxX = Math.max(maxX, x);
+        maxY = Math.max(maxY, y);
       }
     }
   }
 
-  return 0;
-}
+  if (maxX < 0) return;
 
+  const temp = document.createElement("canvas");
+
+  temp.width = maxX - minX + 1;
+  temp.height = maxY - minY + 1;
+
+  temp.getContext("2d").drawImage(
+    canvas,
+    minX, minY,
+    temp.width, temp.height,
+    0, 0,
+    temp.width, temp.height
+  );
+
+  canvas.width = temp.width;
+  canvas.height = temp.height;
+
+  canvas.getContext("2d").drawImage(temp, 0, 0);
+}
 // POTONG MARGIN PUTIH BAGIAN TENGAH
 const batasKanan = cariBatasKanan(pendingCanvas);
 const batasKiri = cariBatasKiri(pageCanvas);
@@ -857,11 +879,13 @@ mergedCtx.drawImage(
 mergedCtx.drawImage(
   pageCanvas,
   batasKiri, 0, lebarKanan, pageCanvas.height,
-  tepiPutih + lebarKiri + jarakTengah,
-  tepiPutih + posisiHalaman2,
+  lebarKiri + jarakTengah,
+  155,
   lebarKanan,
   pageCanvas.height
 );
+        // POTONG TEPI PUTIH LUAR
+rapikanTepiPutih(mergedCanvas);
         await showResult(
           mergedCanvas,
           safeName + "-halaman-" +
