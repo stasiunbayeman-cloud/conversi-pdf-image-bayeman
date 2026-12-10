@@ -782,6 +782,33 @@ function cariBatasKanan(canvas) {
 
   return canvas.width;
 }
+
+function cariBatasKiri(canvas) {
+  const ctx = canvas.getContext("2d");
+  const data = ctx.getImageData(
+    0, 0, canvas.width, canvas.height
+  ).data;
+
+  for (let x = 0; x < canvas.width; x++) {
+    let jumlah = 0;
+
+    for (let y = 0; y < canvas.height; y++) {
+      const p = (y * canvas.width + x) * 4;
+
+      if (
+        data[p] < 245 ||
+        data[p + 1] < 245 ||
+        data[p + 2] < 245
+      ) {
+        jumlah++;
+        if (jumlah >= 2) return x;
+      }
+    }
+  }
+
+  return 0;
+}
+
 // MEMOTONG TEPI PUTIH LUAR GAMBAR
 function rapikanTepiPutih(canvas) {
   const ctx = canvas.getContext("2d");
