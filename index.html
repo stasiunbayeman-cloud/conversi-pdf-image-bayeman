@@ -952,21 +952,21 @@ rapikanTepiPutih(mergedCanvas);
     }
 
    updateProgress(100, "Konversi selesai!");
-    // OTOMATIS ARAHKAN KE HASIL DAN TOMBOL UNDUH PNG
+// OTOMATIS ARAHKAN KE TOMBOL UNDUH PNG
 setTimeout(() => {
-  resultPanel.scrollIntoView({
-    behavior: "smooth",
-    block: "start"
-  });
-
   const firstDownload = results.querySelector(".download-btn");
 
   if (firstDownload) {
-    setTimeout(() => {
-      firstDownload.focus({ preventScroll: true });
-    }, 700);
+    firstDownload.scrollIntoView({
+      behavior: "smooth",
+      block: "center"
+    });
+
+    firstDownload.focus({
+      preventScroll: true
+    });
   }
-}, 300);
+}, 500);
 
 status.textContent =
   "BERHASIL! " + completedImages +
