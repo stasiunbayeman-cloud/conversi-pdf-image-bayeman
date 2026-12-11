@@ -362,13 +362,7 @@ footer {
       </select>
     </div>
     
-<div class="setting">
-  <label for="mergeMode"><b>Mode hasil gambar</b></label>
-  <select id="mergeMode">
-    <option value="single">Satu halaman = satu gambar</option>
-    <option value="landscape" selected>2 halaman = 1 gambar Landscape</option>
-  </select>
-</div>
+
 
 <div class="setting">
   <label for="outputMode"><b>Mode hasil konversi</b></label>
@@ -438,7 +432,6 @@ function updateProgress(percent, detail) {
 const settingIds = [
   "scale",
   "sharpness",
-  "mergeMode",
   "outputMode"
 ];
 
@@ -596,7 +589,7 @@ resultPanel.hidden = outputMode !== "preview";
   const scale = Number(document.getElementById("scale").value);
   const sharpness = Number(document.getElementById("sharpness").value);
 
-  const mergeMode = document.getElementById("mergeMode").value;
+ 
 
   let completedImages = 0;
 // MEMPERTAJAM TULISAN
@@ -816,26 +809,12 @@ updateProgress(
   " | Memproses halaman " + i + "/" + pdf.numPages
 );
 
-        // MODE SATU HALAMAN SATU GAMBAR
-        if (mergeMode === "single") {
-          await showResult(
-            pageCanvas,
-            namaPNG("-halaman-" + i),
-            safeName + " - Halaman " + i
-          );
-
-          pageCanvas.width = 0;
-          pageCanvas.height = 0;
-
-          continue;
-        }
-
         // SIMPAN HALAMAN PERTAMA
-        if (pendingCanvas === null) {
-          pendingCanvas = pageCanvas;
-          pendingPageNumber = i;
-          continue;
-        }
+if (pendingCanvas === null) {
+  pendingCanvas = pageCanvas;
+  pendingPageNumber = i;
+  continue;
+}
 
 // GABUNGKAN DUA HALAMAN MENJADI LANDSCAPE
 const mergedCanvas = document.createElement("canvas");
