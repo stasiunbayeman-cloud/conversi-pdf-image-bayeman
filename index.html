@@ -463,6 +463,38 @@ if (window.pdfjsLib) {
 
 
 let selectedFiles = [];
+  
+// MEMBACA TANGGAL DAN SHIFT DARI NAMA PDF
+function buatNamaDasar(namaFile) {
+
+  // Ambil tanggal awal dari nama file
+  const tanggalMatch = namaFile.match(
+    /\b(\d{1,2})-(\d{1,2})-(\d{4})\b/
+  );
+
+  // Cari semua nama shift
+  const daftarShift = [
+    ...namaFile.matchAll(/\b(pagi|siang|malam)\b/gi)
+  ];
+
+  if (!tanggalMatch || daftarShift.length === 0) {
+    return null;
+  }
+
+  // Ambil shift yang posisinya paling terakhir
+  const shiftTerakhir =
+    daftarShift[daftarShift.length - 1][1].toLowerCase();
+
+  const kodeShift = {
+    pagi: 1,
+    siang: 2,
+    malam: 3
+  };
+
+  return Number(tanggalMatch[1]) + "." +
+         kodeShift[shiftTerakhir];
+}
+
 
 const dropZone = document.getElementById("dropZone");
 // SAAT HALAMAN DIBUKA, ARAHKAN KE HEADER
@@ -693,6 +725,23 @@ link.innerHTML = `
       const safeName = selectedFile.name
         .replace(/\.pdf$/i, "")
         .replace(/[\\/:*?"<>|]/g, "_");
+      
+// NAMA OTOMATIS PNG BERDASARKAN TANGGAL DAN SHIFT
+const namaDasar = buatNamaDasar(selectedFile.name);
+let nomorNamaPNG = 0;
+
+function namaPNG(namaLama) {
+  if (!namaDasar) {
+    return safeName + namaLama + ".png";
+  }
+
+  nomorNamaPNG++;
+
+  return namaDasar +
+    (nomorNamaPNG === 1 ? "" : "-" + nomorNamaPNG) +
+    ".png";
+}
+
 
       let pendingCanvas = null;
       let pendingPageNumber = null;
@@ -736,7 +785,7 @@ updateProgress(
         if (mergeMode === "single") {
           await showResult(
             pageCanvas,
-            safeName + "-halaman-" + i + ".png",
+            namaPNG("-halaman-" + i),
             safeName + " - Halaman " + i
           );
 
@@ -923,8 +972,8 @@ mergedCtx.drawImage(
 rapikanTepiPutih(mergedCanvas);
         await showResult(
           mergedCanvas,
-          safeName + "-halaman-" +
-          pendingPageNumber + "-" + i + "-landscape.png",
+         namaPNG("-halaman-" +
+pendingPageNumber + "-" + i + "-landscape"),
           safeName + " - Halaman " +
           pendingPageNumber + " + " + i + " (Landscape)"
         );
@@ -943,14 +992,15 @@ rapikanTepiPutih(mergedCanvas);
 
       // JIKA JUMLAH HALAMAN GANJIL
       // HALAMAN TERAKHIR DIBUAT SENDIRI
-      if (pendingCanvas !== null) {
-        await showResult(
-          pendingCanvas,
-          safeName + "-halaman-" +
-          pendingPageNumber + ".png",
-          safeName + " - Halaman " +
-          pendingPageNumber + " (Sendiri)"
-        );
+
+if (pendingCanvas !== null) {
+  await showResult(
+    pendingCanvas,
+    namaPNG("-halaman-" + pendingPageNumber),
+    safeName + " - Halaman " +
+    pendingPageNumber + " (Sendiri)"
+  );
+
 
         pendingCanvas.width = 0;
         pendingCanvas.height = 0;
