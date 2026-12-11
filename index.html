@@ -370,7 +370,13 @@ footer {
   </select>
 </div>
 
-
+<div class="setting">
+  <label for="outputMode"><b>Mode hasil konversi</b></label>
+  <select id="outputMode">
+    <option value="download" selected>Langsung Unduh PNG</option>
+    <option value="preview">Tampilkan Preview</option>
+  </select>
+</div>
 
     <button id="convertBtn" disabled>
       KONVERSI PDF KE GAMBAR
@@ -432,7 +438,8 @@ function updateProgress(percent, detail) {
 const settingIds = [
   "scale",
   "sharpness",
-  "mergeMode"
+  "mergeMode",
+  "outputMode"
 ];
 
 // Ambil pengaturan terakhir saat web dibuka
@@ -569,16 +576,22 @@ convertBtn.addEventListener("click", async function() {
     return;
   }
 
-  convertBtn.disabled = true;
-  progressWrap.hidden = false;
+ convertBtn.disabled = true;
+pdfFile.disabled = true;
+dropZone.style.pointerEvents = "none";
+
+progressWrap.hidden = false;
 updateProgress(0, "Mempersiapkan konversi...");
 
   const status = document.getElementById("status");
   const results = document.getElementById("results");
   const resultPanel = document.getElementById("resultPanel");
 
-  results.innerHTML = "";
-  resultPanel.hidden = false;
+ results.innerHTML = "";
+
+const outputMode = document.getElementById("outputMode").value;
+
+resultPanel.hidden = outputMode !== "preview";
 
   const scale = Number(document.getElementById("scale").value);
   const sharpness = Number(document.getElementById("sharpness").value);
@@ -668,45 +681,67 @@ function enhanceCanvas(canvas) {
     });
   }
 
-  // MENAMPILKAN HASIL
-  async function showResult(canvas, fileName, pageLabel) {
-    const blob = await canvasToBlob(canvas);
-    const url = URL.createObjectURL(blob);
+// MENAMPILKAN HASIL ATAU LANGSUNG UNDUH
+async function showResult(canvas, fileName, pageLabel) {
+  const blob = await canvasToBlob(canvas);
+  const url = URL.createObjectURL(blob);
 
-    const card = document.createElement("div");
-    card.className = "page-result";
+  const outputMode = document.getElementById("outputMode").value;
 
-    const title = document.createElement("h4");
-    title.textContent = pageLabel;
+  // MODE LANGSUNG UNDUH
+  if (outputMode === "download") {
+    const link = document.createElement("a");
 
-    const img = document.createElement("img");
-    img.src = url;
-    img.alt = pageLabel;
+    link.href = url;
+    link.download = fileName;
 
- const link = document.createElement("a");
-link.href = url;
-link.download = fileName;
-link.className = "download-btn";
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
 
-link.innerHTML = `
-  <svg viewBox="0 0 24 24" class="download-icon">
-    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
-    <path d="M7 10l5 5 5-5"/>
-    <path d="M12 15V3"/>
-  </svg>
-  <span>UNDUH PNG</span>
-`;
+    setTimeout(() => {
+      URL.revokeObjectURL(url);
+    }, 60000);
 
-    card.append(
-      title,
-      img,
-      document.createElement("br"),
-      link
-    );
-
-    results.appendChild(card);
     completedImages++;
+    return;
   }
+
+  // MODE TAMPILKAN PREVIEW
+  const card = document.createElement("div");
+  card.className = "page-result";
+
+  const title = document.createElement("h4");
+  title.textContent = pageLabel;
+
+  const img = document.createElement("img");
+  img.src = url;
+  img.alt = pageLabel;
+
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = fileName;
+  link.className = "download-btn";
+
+  link.innerHTML = `
+    <svg viewBox="0 0 24 24" class="download-icon">
+      <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+      <path d="M7 10l5 5 5-5"/>
+      <path d="M12 15V3"/>
+    </svg>
+    <span>UNDUH PNG</span>
+  `;
+
+  card.append(
+    title,
+    img,
+    document.createElement("br"),
+    link
+  );
+
+  results.appendChild(card);
+  completedImages++;
+}
 
   try {
     for (let f = 0; f < selectedFiles.length; f++) {
@@ -964,7 +999,7 @@ mergedCtx.drawImage(
   pageCanvas,
   batasKiri, 0, lebarKanan, pageCanvas.height,
   lebarKiri + jarakTengah,
-  200,
+  posisiHalaman2,
   lebarKanan,
   pageCanvas.height
 );
@@ -1010,25 +1045,29 @@ if (pendingCanvas !== null) {
     }
 
    updateProgress(100, "Konversi selesai!");
-// OTOMATIS ARAHKAN KE TOMBOL UNDUH PNG
-setTimeout(() => {
-  const firstDownload = results.querySelector(".download-btn");
+// OTOMATIS ARAHKAN KE PREVIEW JIKA MODE PREVIEW
+if (outputMode === "preview") {
 
-  if (firstDownload) {
-    const posisi =
-      firstDownload.getBoundingClientRect().top +
-      window.scrollY - 100;
+  setTimeout(() => {
+    const firstDownload = results.querySelector(".download-btn");
 
-    window.scrollTo({
-      top: posisi,
-      behavior: "smooth"
-    });
+    if (firstDownload) {
+      const posisi =
+        firstDownload.getBoundingClientRect().top +
+        window.scrollY - 100;
 
-    firstDownload.focus({
-      preventScroll: true
-    });
-  }
-}, 700);
+      window.scrollTo({
+        top: posisi,
+        behavior: "smooth"
+      });
+
+      firstDownload.focus({
+        preventScroll: true
+      });
+    }
+  }, 700);
+
+}
 
 status.textContent =
   "BERHASIL! " + completedImages +
@@ -1040,9 +1079,12 @@ status.textContent =
     status.textContent =
       "Terjadi kesalahan: " + error.message;
 
-  } finally {
-    convertBtn.disabled = false;
-  }
+  } 
+  finally {
+  convertBtn.disabled = false;
+  pdfFile.disabled = false;
+  dropZone.style.pointerEvents = "";
+}
 });
 
 </script>
