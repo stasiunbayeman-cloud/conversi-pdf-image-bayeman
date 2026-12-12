@@ -205,8 +205,33 @@ footer {
 }
 
 #fileName {
-  white-space: pre-line;
-  line-height: 1.7;
+  margin-top: 15px;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.file-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 9px 11px;
+  background: #eef8f0;
+  border: 1px solid #b8e2c1;
+  border-radius: 8px;
+  color: #174a82;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.file-check {
+  color: #16a34a;
+  font-size: 19px;
+  font-weight: bold;
+  flex-shrink: 0;
+  line-height: 1.3;
 }
 /* PROGRESS BAR KONVERSI */
 #progressWrap {
@@ -513,23 +538,43 @@ function setFiles(files) {
     file.name.toLowerCase().endsWith(".pdf")
   );
 
-  document.getElementById("fileName").textContent =
-    selectedFiles.length
-      ? selectedFiles.map((file, index) =>
-          (index + 1) + ". " + file.name
-        ).join("\n")
-      : "Belum ada file PDF yang dipilih";
+  fileName.innerHTML = "";
+
+  if (selectedFiles.length > 0) {
+
+    selectedFiles.forEach((file, index) => {
+
+      const item = document.createElement("div");
+      item.className = "file-item";
+
+      const nama = document.createElement("span");
+      nama.textContent = (index + 1) + ". " + file.name;
+
+      const centang = document.createElement("span");
+      centang.className = "file-check";
+      centang.textContent = "✓";
+      centang.title = "File berhasil dipilih";
+
+      item.append(nama, centang);
+      fileName.appendChild(item);
+
+    });
+
+  } else {
+    fileName.textContent = "Belum ada file PDF yang dipilih";
+  }
 
   convertBtn.disabled = selectedFiles.length === 0;
+
   // OTOMATIS ARAHKAN KE PENGATURAN DAN KONVERSI
-if (selectedFiles.length > 0) {
-  setTimeout(() => {
-    document.getElementById("convertPanel").scrollIntoView({
-      behavior: "smooth",
-      block: "start"
-    });
-  }, 300);
-}
+  if (selectedFiles.length > 0) {
+    setTimeout(() => {
+      document.getElementById("convertPanel").scrollIntoView({
+        behavior: "smooth",
+        block: "start"
+      });
+    }, 300);
+  }
 }
 
 pdfFile.addEventListener("change", function() {
