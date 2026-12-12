@@ -389,14 +389,6 @@ footer {
     
 
 
-<div class="setting">
-  <label for="outputMode"><b>Mode hasil konversi</b></label>
-  <select id="outputMode">
-    <option value="download" selected>Langsung Unduh PNG</option>
-    <option value="preview">Tampilkan Preview</option>
-  </select>
-</div>
-
     <button id="convertBtn" disabled>
       KONVERSI PDF KE GAMBAR
     </button>
@@ -456,8 +448,7 @@ function updateProgress(percent, detail) {
 
 const settingIds = [
   "scale",
-  "sharpness",
-  "outputMode"
+  "sharpness"
 ];
 
 // Ambil pengaturan terakhir saat web dibuka
@@ -474,12 +465,10 @@ settingIds.forEach(id => {
     }
   }
 
-  // Simpan setiap kali pilihan diubah
   element.addEventListener("change", function() {
     localStorage.setItem("bym_" + id, this.value);
   });
 });
-
 
 if (window.pdfjsLib) {
   pdfjsLib.GlobalWorkerOptions.workerSrc =
@@ -488,6 +477,7 @@ if (window.pdfjsLib) {
 
 
 let selectedFiles = [];
+  let prosesOtomatis = false;
   
 // MEMBACA TANGGAL DAN SHIFT DARI NAMA PDF
 function buatNamaDasar(namaFile) {
@@ -566,15 +556,23 @@ function setFiles(files) {
 
   convertBtn.disabled = selectedFiles.length === 0;
 
-  // OTOMATIS ARAHKAN KE PENGATURAN DAN KONVERSI
-  if (selectedFiles.length > 0) {
+// OTOMATIS ARAHKAN DAN MULAI KONVERSI
+if (selectedFiles.length > 0) {
+  setTimeout(() => {
+    document.getElementById("convertPanel").scrollIntoView({
+      behavior: "smooth",
+      block: "start"
+    });
+
     setTimeout(() => {
-      document.getElementById("convertPanel").scrollIntoView({
-        behavior: "smooth",
-        block: "start"
-      });
-    }, 300);
-  }
+      if (!prosesOtomatis && !convertBtn.disabled) {
+        prosesOtomatis = true;
+        convertBtn.click();
+      }
+    }, 500);
+
+  }, 300);
+}
 }
 
 pdfFile.addEventListener("change", function() {
@@ -627,7 +625,7 @@ updateProgress(0, "Mempersiapkan konversi...");
 
  results.innerHTML = "";
 
-const outputMode = document.getElementById("outputMode").value;
+const outputMode = "download";
 
 resultPanel.hidden = outputMode !== "preview";
 
@@ -724,7 +722,7 @@ async function showResult(canvas, fileName, pageLabel) {
   const blob = await canvasToBlob(canvas);
   const url = URL.createObjectURL(blob);
 
-  const outputMode = document.getElementById("outputMode").value;
+  const outputMode = "download";
 
   // MODE LANGSUNG UNDUH
   if (outputMode === "download") {
@@ -1104,7 +1102,8 @@ status.textContent =
       "Terjadi kesalahan: " + error.message;
 
   } 
-  finally {
+finally {
+  prosesOtomatis = false;
   convertBtn.disabled = false;
   pdfFile.disabled = false;
   dropZone.style.pointerEvents = "";
