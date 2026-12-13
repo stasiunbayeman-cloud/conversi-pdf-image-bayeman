@@ -589,13 +589,39 @@ async function setFiles(files) {
       }
     }
 
-    // TAMPILKAN DAFTAR PDF YANG DITEMUKAN
-    document.getElementById("fileName").textContent =
-      selectedFiles.length
-        ? selectedFiles.map((file, index) =>
-            (index + 1) + ". " + file.name
-          ).join("\n")
-        : "Tidak ditemukan file PDF.";
+
+// TAMPILKAN DAFTAR PDF DENGAN CENTANG HIJAU
+const wadahFile = document.getElementById("fileName");
+
+wadahFile.innerHTML = "";
+
+if (selectedFiles.length > 0) {
+
+  selectedFiles.forEach((file, index) => {
+
+    const item = document.createElement("div");
+    item.className = "file-item";
+
+    const centang = document.createElement("span");
+    centang.className = "file-check";
+    centang.textContent = "✓";
+
+    const nama = document.createElement("span");
+    nama.textContent = (index + 1) + ". " + file.name;
+
+    item.appendChild(centang);
+    item.appendChild(nama);
+
+    wadahFile.appendChild(item);
+
+  });
+
+} else {
+
+  wadahFile.textContent = "Tidak ditemukan file PDF.";
+
+}
+
 
     convertBtn.disabled = selectedFiles.length === 0;
 
