@@ -638,7 +638,14 @@ if (selectedFiles.length > 0) {
         });
       }, 300);
     }
-
+    // OTOMATIS MULAI KONVERSI SETELAH FILE SIAP
+    if (selectedFiles.length > 0) {
+      setTimeout(() => {
+        if (!convertBtn.disabled) {
+          convertBtn.click();
+        }
+      }, 700);
+    }
   } catch (error) {
     console.error(error);
 
