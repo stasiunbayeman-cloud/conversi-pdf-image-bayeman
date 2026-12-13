@@ -358,8 +358,9 @@ footer {
 
   <label for="pdfFile">PILIH FILE PDF</label>
 
-  <input type="file" id="pdfFile"
-         accept="application/pdf,.pdf" multiple>
+ <input type="file" id="pdfFile"
+       accept="application/pdf,.pdf,.zip,application/zip,application/x-zip-compressed"
+       multiple>
 
   <div id="fileName">Belum ada file dipilih</div>
 </div>
@@ -424,6 +425,7 @@ footer {
 </footer>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 
 <script>
 const pdfFile = document.getElementById("pdfFile");
@@ -522,58 +524,108 @@ window.addEventListener("load", function() {
   window.scrollTo(0, 0);
 });
 
-function setFiles(files) {
-  selectedFiles = Array.from(files).filter(file =>
-    file.type === "application/pdf" ||
-    file.name.toLowerCase().endsWith(".pdf")
-  );
 
-  fileName.innerHTML = "";
+async function setFiles(files) {
+  selectedFiles = [];
 
-  if (selectedFiles.length > 0) {
+  convertBtn.disabled = true;
 
-    selectedFiles.forEach((file, index) => {
+  const daftarFile = Array.from(files);
 
-      const item = document.createElement("div");
-      item.className = "file-item";
+  document.getElementById("fileName").textContent =
+    "Sedang membaca file...";
 
-      const nama = document.createElement("span");
-      nama.textContent = (index + 1) + ". " + file.name;
+  const status = document.getElementById("status");
 
-      const centang = document.createElement("span");
-      centang.className = "file-check";
-      centang.textContent = "✓";
-      centang.title = "File berhasil dipilih";
+  try {
+    for (const file of daftarFile) {
 
-      item.append(nama, centang);
-      fileName.appendChild(item);
-
-    });
-
-  } else {
-    fileName.textContent = "Belum ada file PDF yang dipilih";
-  }
-
-  convertBtn.disabled = selectedFiles.length === 0;
-
-// OTOMATIS ARAHKAN DAN MULAI KONVERSI
-if (selectedFiles.length > 0) {
-  setTimeout(() => {
-    document.getElementById("convertPanel").scrollIntoView({
-      behavior: "smooth",
-      block: "start"
-    });
-
-    setTimeout(() => {
-      if (!prosesOtomatis && !convertBtn.disabled) {
-        prosesOtomatis = true;
-        convertBtn.click();
+      // JIKA FILE PDF LANGSUNG
+      if (
+        file.type === "application/pdf" ||
+        file.name.toLowerCase().endsWith(".pdf")
+      ) {
+        selectedFiles.push(file);
+        continue;
       }
-    }, 500);
 
-  }, 300);
+      // JIKA FILE ZIP
+      if (file.name.toLowerCase().endsWith(".zip")) {
+
+        if (!window.JSZip) {
+          throw new Error("Library ZIP gagal dimuat.");
+        }
+
+        const zip = await JSZip.loadAsync(file);
+
+        const daftarPDF = [];
+
+        zip.forEach((nama, entry) => {
+          if (
+            !entry.dir &&
+            nama.toLowerCase().endsWith(".pdf")
+          ) {
+            daftarPDF.push({
+              nama: nama,
+              entry: entry
+            });
+          }
+        });
+
+        // BACA SEMUA PDF DI DALAM ZIP
+        for (const item of daftarPDF) {
+          const blob = await item.entry.async("blob");
+
+          const namaPDF = item.nama.replace(/[\\/]/g, "_");
+
+          const pdfBaru = new File(
+            [blob],
+            namaPDF,
+            { type: "application/pdf" }
+          );
+
+          selectedFiles.push(pdfBaru);
+        }
+      }
+    }
+
+    // TAMPILKAN DAFTAR PDF YANG DITEMUKAN
+    document.getElementById("fileName").textContent =
+      selectedFiles.length
+        ? selectedFiles.map((file, index) =>
+            (index + 1) + ". " + file.name
+          ).join("\n")
+        : "Tidak ditemukan file PDF.";
+
+    convertBtn.disabled = selectedFiles.length === 0;
+
+    status.textContent = selectedFiles.length
+      ? selectedFiles.length + " file PDF siap dikonversi."
+      : "Tidak ada PDF yang dapat diproses.";
+
+    // ARAHKAN KE PENGATURAN
+    if (selectedFiles.length > 0) {
+      setTimeout(() => {
+        document.getElementById("convertPanel").scrollIntoView({
+          behavior: "smooth",
+          block: "start"
+        });
+      }, 300);
+    }
+
+  } catch (error) {
+    console.error(error);
+
+    document.getElementById("fileName").textContent =
+      "Gagal membaca file ZIP.";
+
+    status.textContent =
+      "Terjadi kesalahan: " + error.message;
+
+    convertBtn.disabled = true;
+  }
 }
-}
+
 
 pdfFile.addEventListener("change", function() {
   setFiles(this.files);
