@@ -444,6 +444,61 @@ function updateProgress(percent, detail) {
   progressDetail.textContent = detail;
 }
   
+// =====================================
+// OTOMATIS BERSIHKAN TAMPILAN 3 MENIT
+// =====================================
+
+let cleanupTimer = null;
+let tampilanSelesai = false;
+
+function batalkanPembersihan() {
+  clearTimeout(cleanupTimer);
+}
+
+function jadwalkanPembersihan() {
+  if (!tampilanSelesai) return;
+
+  clearTimeout(cleanupTimer);
+
+  cleanupTimer = setTimeout(() => {
+
+    if (!tampilanSelesai) return;
+
+    fileName.innerHTML = "Belum ada file dipilih";
+
+    document.getElementById("status").textContent = "";
+
+    progressWrap.hidden = true;
+
+    updateProgress(0, "Menunggu proses...");
+
+    document.getElementById("results").innerHTML = "";
+    document.getElementById("resultPanel").hidden = true;
+
+    tampilanSelesai = false;
+
+  }, 180000);
+}
+
+// RESET TIMER JIKA ADA AKTIVITAS
+[
+  "click",
+  "keydown",
+  "touchstart",
+  "pointerdown",
+  "wheel",
+  "input",
+  "change"
+].forEach(eventName => {
+
+  document.addEventListener(eventName, () => {
+    if (tampilanSelesai) {
+      jadwalkanPembersihan();
+    }
+  }, { passive: true });
+
+});
+
 // =================================
 // SIMPAN PENGATURAN TERAKHIR
 // =================================
@@ -526,6 +581,10 @@ window.addEventListener("load", function() {
 
 
 async function setFiles(files) {
+
+  batalkanPembersihan();
+  tampilanSelesai = false;
+
   selectedFiles = [];
 
   convertBtn.disabled = true;
@@ -690,6 +749,8 @@ dropZone.addEventListener("click", function(event) {
 
 convertBtn.addEventListener("click", async function() {
   if (selectedFiles.length === 0) return;
+    batalkanPembersihan();
+  tampilanSelesai = false;
 
   if (!window.pdfjsLib) {
     document.getElementById("status").textContent =
@@ -1179,12 +1240,16 @@ if (outputMode === "preview") {
 status.textContent =
   "BERHASIL! " + completedImages +
   " gambar PNG selesai dibuat.";
+    tampilanSelesai = true;
+jadwalkanPembersihan();
 
   } catch (error) {
     console.error(error);
 
     status.textContent =
       "Terjadi kesalahan: " + error.message;
+    tampilanSelesai = true;
+jadwalkanPembersihan();
 
   } 
 finally {
