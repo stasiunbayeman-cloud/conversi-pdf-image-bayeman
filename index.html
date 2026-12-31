@@ -1134,16 +1134,75 @@ if (orientation === "horizontal") {
 
   const jarakVertikal = 5;
 
-  mergedCanvas.width =
-    Math.max(lebarKiri, lebarKanan) + tepiPutih * 2;
+  // DETEKSI TEPI PUTIH ATAS HALAMAN 2
+  function cariBatasAtas(canvas, awalX, akhirX) {
+    const ctx = canvas.getContext("2d");
 
- mergedCanvas.height =
-  pendingCanvas.height + tinggiHalaman2 +
-  jarakVertikal + tepiPutih * 2;
+    const lebarArea = akhirX - awalX;
+
+    const data = ctx.getImageData(
+      awalX, 0,
+      lebarArea,
+      canvas.height
+    ).data;
+
+    const batasJumlah = Math.max(
+      3,
+      Math.floor(lebarArea * 0.001)
+    );
+
+    for (let y = 0; y < canvas.height; y++) {
+      let jumlah = 0;
+
+      for (let x = 0; x < lebarArea; x++) {
+        const p = (y * lebarArea + x) * 4;
+
+        if (
+          data[p] < 245 ||
+          data[p + 1] < 245 ||
+          data[p + 2] < 245
+        ) {
+          jumlah++;
+        }
+      }
+
+      if (jumlah >= batasJumlah) {
+        return y;
+      }
+    }
+
+    return 0;
+  }
+
+  // HITUNG PEMOTONGAN HALAMAN 2
+  const batasAtasHalaman2 = cariBatasAtas(
+    pageCanvas,
+    batasKiri,
+    pageCanvas.width
+  );
+
+  const tinggiHalaman2 =
+    pageCanvas.height - batasAtasHalaman2;
+
+  const lebarKonten = Math.max(
+    lebarKiri,
+    lebarKanan
+  );
+
+  // TENTUKAN UKURAN CANVAS
+  mergedCanvas.width =
+    lebarKonten + tepiPutih * 2;
+
+  mergedCanvas.height =
+    pendingCanvas.height +
+    tinggiHalaman2 +
+    jarakVertikal +
+    tepiPutih * 2;
 
   const mergedCtx = mergedCanvas.getContext("2d");
 
   mergedCtx.fillStyle = "#FFFFFF";
+
   mergedCtx.fillRect(
     0, 0,
     mergedCanvas.width,
@@ -1153,76 +1212,37 @@ if (orientation === "horizontal") {
   // HALAMAN 1: POSISI TENGAH ATAS
   const posisiX1 =
     tepiPutih +
-    Math.floor((Math.max(lebarKiri, lebarKanan) - lebarKiri) / 2);
+    Math.floor((lebarKonten - lebarKiri) / 2);
 
   mergedCtx.drawImage(
     pendingCanvas,
     0, 0,
-    lebarKiri, pendingCanvas.height,
-    posisiX1, tepiPutih,
-    lebarKiri, pendingCanvas.height
+    lebarKiri,
+    pendingCanvas.height,
+    posisiX1,
+    tepiPutih,
+    lebarKiri,
+    pendingCanvas.height
   );
-function cariBatasAtas(canvas, awalX, akhirX) {
-  const ctx = canvas.getContext("2d");
-  const data = ctx.getImageData(
-    awalX, 0,
-    akhirX - awalX,
-    canvas.height
-  ).data;
 
-  const lebarArea = akhirX - awalX;
-  const batasJumlah = Math.max(3, Math.floor(lebarArea * 0.001));
+  // HALAMAN 2: POTONG TEPI PUTIH ATAS
+  const posisiX2 =
+    tepiPutih +
+    Math.floor((lebarKonten - lebarKanan) / 2);
 
-  for (let y = 0; y < canvas.height; y++) {
-    let jumlah = 0;
-
-    for (let x = 0; x < lebarArea; x++) {
-      const p = (y * lebarArea + x) * 4;
-
-      if (
-        data[p] < 245 ||
-        data[p + 1] < 245 ||
-        data[p + 2] < 245
-      ) {
-        jumlah++;
-      }
-    }
-
-    if (jumlah >= batasJumlah) {
-      return y;
-    }
-  }
-
-  return 0;
-}
-// HALAMAN 2: POTONG TEPI PUTIH ATAS
-const batasAtasHalaman2 = cariBatasAtas(
-  pageCanvas,
-  batasKiri,
-  pageCanvas.width
-);
-
-const tinggiHalaman2 =
-  pageCanvas.height - batasAtasHalaman2;
-
-const posisiX2 =
-  tepiPutih +
-  Math.floor((Math.max(lebarKiri, lebarKanan) - lebarKanan) / 2);
-
-mergedCtx.drawImage(
-  pageCanvas,
-  batasKiri,
-  batasAtasHalaman2,
-  lebarKanan,
-  tinggiHalaman2,
-  posisiX2,
-  tepiPutih + pendingCanvas.height + jarakVertikal,
-  lebarKanan,
-  tinggiHalaman2
-);
+  mergedCtx.drawImage(
+    pageCanvas,
+    batasKiri,
+    batasAtasHalaman2,
+    lebarKanan,
+    tinggiHalaman2,
+    posisiX2,
+    tepiPutih + pendingCanvas.height + jarakVertikal,
+    lebarKanan,
+    tinggiHalaman2
+  );
 
 }
-
 rapikanTepiPutih(mergedCanvas);
 
 await showResult(
