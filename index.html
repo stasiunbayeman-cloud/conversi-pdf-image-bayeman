@@ -379,15 +379,13 @@ footer {
       </select>
     </div>
 
-    <div class="setting">
-      <label for="sharpness"><b>Ketajaman tulisan</b></label>
-      <select id="sharpness">
-        <option value="0">Normal</option>
-        <option value="1" selected>Tajam</option>
-        <option value="2">Sangat Tajam</option>
-      </select>
-    </div>
-    
+  <div class="setting">
+  <label for="orientation"><b>Format gambar</b></label>
+  <select id="orientation">
+    <option value="horizontal" selected>Gambar Horizontal</option>
+    <option value="vertical">Gambar Vertikal</option>
+  </select>
+</div>
 
 
     <button id="convertBtn" disabled>
@@ -505,9 +503,8 @@ function jadwalkanPembersihan() {
 
 const settingIds = [
   "scale",
-  "sharpness"
+  "orientation"
 ];
-
 // Ambil pengaturan terakhir saat web dibuka
 settingIds.forEach(id => {
   const element = document.getElementById(id);
@@ -775,8 +772,9 @@ const outputMode = "download";
 
 resultPanel.hidden = outputMode !== "preview";
 
-  const scale = Number(document.getElementById("scale").value);
-  const sharpness = Number(document.getElementById("sharpness").value);
+const scale = Number(document.getElementById("scale").value);
+const orientation = document.getElementById("orientation").value;
+const sharpness = 2;
 
  
 
@@ -1005,7 +1003,7 @@ if (pendingCanvas === null) {
   continue;
 }
 
-// GABUNGKAN DUA HALAMAN MENJADI LANDSCAPE
+// GABUNGKAN DUA HALAMAN HORIZONTAL ATAU VERTIKAL
 const mergedCanvas = document.createElement("canvas");
 
 // DETEKSI BATAS ISI HALAMAN
@@ -1021,11 +1019,9 @@ function cariBatasKanan(canvas) {
     for (let y = 0; y < canvas.height; y++) {
       const p = (y * canvas.width + x) * 4;
 
-      if (
-        data[p] < 245 ||
-        data[p + 1] < 245 ||
-        data[p + 2] < 245
-      ) {
+      if (data[p] < 245 ||
+          data[p + 1] < 245 ||
+          data[p + 2] < 245) {
         jumlah++;
         if (jumlah >= 2) return x + 1;
       }
@@ -1047,11 +1043,9 @@ function cariBatasKiri(canvas) {
     for (let y = 0; y < canvas.height; y++) {
       const p = (y * canvas.width + x) * 4;
 
-      if (
-        data[p] < 245 ||
-        data[p + 1] < 245 ||
-        data[p + 2] < 245
-      ) {
+      if (data[p] < 245 ||
+          data[p + 1] < 245 ||
+          data[p + 2] < 245) {
         jumlah++;
         if (jumlah >= 2) return x;
       }
@@ -1061,7 +1055,6 @@ function cariBatasKiri(canvas) {
   return 0;
 }
 
-// MEMOTONG TEPI PUTIH LUAR GAMBAR
 function rapikanTepiPutih(canvas) {
   const ctx = canvas.getContext("2d");
   const data = ctx.getImageData(
@@ -1077,11 +1070,9 @@ function rapikanTepiPutih(canvas) {
     for (let x = 0; x < canvas.width; x++) {
       const p = (y * canvas.width + x) * 4;
 
-      if (
-        data[p] < 245 ||
-        data[p + 1] < 245 ||
-        data[p + 2] < 245
-      ) {
+      if (data[p] < 245 ||
+          data[p + 1] < 245 ||
+          data[p + 2] < 245) {
         minX = Math.min(minX, x);
         minY = Math.min(minY, y);
         maxX = Math.max(maxX, x);
@@ -1092,94 +1083,106 @@ function rapikanTepiPutih(canvas) {
 
   if (maxX < 0) return;
 
+  const padding = 8;
+  const awalX = Math.max(0, minX - padding);
+  const awalY = Math.max(0, minY - padding);
+  const akhirX = Math.min(canvas.width - 1, maxX + padding);
+  const akhirY = Math.min(canvas.height - 1, maxY + padding);
+
   const temp = document.createElement("canvas");
-
-  // JARAK TEPI GAMBAR
-const padding = 8;
-
-const awalX = Math.max(0, minX - padding);
-const awalY = Math.max(0, minY - padding);
-const akhirX = Math.min(canvas.width - 1, maxX + padding);
-const akhirY = Math.min(canvas.height - 1, maxY + padding);
-
-temp.width = akhirX - awalX + 1;
-temp.height = akhirY - awalY + 1;
+  temp.width = akhirX - awalX + 1;
+  temp.height = akhirY - awalY + 1;
 
   temp.getContext("2d").drawImage(
     canvas,
-    awalX, awalY,
-temp.width, temp.height,
-    0, 0,
-    temp.width, temp.height
+    awalX, awalY, temp.width, temp.height,
+    0, 0, temp.width, temp.height
   );
 
   canvas.width = temp.width;
   canvas.height = temp.height;
-
   canvas.getContext("2d").drawImage(temp, 0, 0);
 }
-// POTONG MARGIN PUTIH BAGIAN TENGAH
+
 const batasKanan = cariBatasKanan(pendingCanvas);
 const batasKiri = cariBatasKiri(pageCanvas);
 
 const lebarKiri = batasKanan;
 const lebarKanan = pageCanvas.width - batasKiri;
 
-// PENGATURAN TEPI PUTIH
 const tepiPutih = 8;
-
-// JARAK ANTARA HALAMAN 1 DAN 2
 const jarakTengah = 15;
 
-// POSISI TURUN HALAMAN 2
-const posisiHalaman2 = 330;
+if (orientation === "horizontal") {
 
-// BUAT CANVAS GABUNGAN
-mergedCanvas.width =
-  lebarKiri + jarakTengah + lebarKanan + (tepiPutih * 2);
+  mergedCanvas.width =
+    lebarKiri + jarakTengah + lebarKanan + tepiPutih * 2;
 
-mergedCanvas.height =
-  Math.max(
-    pendingCanvas.height,
-    posisiHalaman2 + pageCanvas.height
-  ) + tepiPutih * 2;
+  mergedCanvas.height =
+    Math.max(pendingCanvas.height, pageCanvas.height) + tepiPutih * 2;
 
-const mergedCtx = mergedCanvas.getContext("2d");
+  const mergedCtx = mergedCanvas.getContext("2d");
+  mergedCtx.fillStyle = "#FFFFFF";
+  mergedCtx.fillRect(0, 0, mergedCanvas.width, mergedCanvas.height);
 
-mergedCtx.fillStyle = "#FFFFFF";
-mergedCtx.fillRect(
-  0, 0, mergedCanvas.width, mergedCanvas.height
-);
+  mergedCtx.drawImage(
+    pendingCanvas,
+    0, 0, lebarKiri, pendingCanvas.height,
+    tepiPutih,
+    tepiPutih + Math.floor(
+      (mergedCanvas.height - tepiPutih * 2 - pendingCanvas.height) / 2
+    ),
+    lebarKiri, pendingCanvas.height
+  );
 
-// HALAMAN 1
-mergedCtx.drawImage(
-  pendingCanvas,
-  0, 0, lebarKiri, pendingCanvas.height,
-  tepiPutih,
-  tepiPutih +
-    Math.floor((mergedCanvas.height - tepiPutih * 2 - pendingCanvas.height) / 2),
-  lebarKiri,
-  pendingCanvas.height
-);
+  mergedCtx.drawImage(
+    pageCanvas,
+    batasKiri, 0, lebarKanan, pageCanvas.height,
+    lebarKiri + jarakTengah + tepiPutih,
+    tepiPutih,
+    lebarKanan, pageCanvas.height
+  );
 
-// HALAMAN 2
-mergedCtx.drawImage(
-  pageCanvas,
-  batasKiri, 0, lebarKanan, pageCanvas.height,
-  lebarKiri + jarakTengah,
-  posisiHalaman2,
-  lebarKanan,
-  pageCanvas.height
-);
-        // POTONG TEPI PUTIH LUAR
+} else {
+
+  mergedCanvas.width =
+    Math.max(lebarKiri, lebarKanan) + tepiPutih * 2;
+
+  mergedCanvas.height =
+    pendingCanvas.height + pageCanvas.height +
+    jarakTengah + tepiPutih * 2;
+
+  const mergedCtx = mergedCanvas.getContext("2d");
+  mergedCtx.fillStyle = "#FFFFFF";
+  mergedCtx.fillRect(0, 0, mergedCanvas.width, mergedCanvas.height);
+
+  mergedCtx.drawImage(
+    pendingCanvas,
+    0, 0, lebarKiri, pendingCanvas.height,
+    tepiPutih, tepiPutih,
+    lebarKiri, pendingCanvas.height
+  );
+
+  mergedCtx.drawImage(
+    pageCanvas,
+    batasKiri, 0, lebarKanan, pageCanvas.height,
+    tepiPutih, pendingCanvas.height + jarakTengah + tepiPutih,
+    lebarKanan, pageCanvas.height
+  );
+
+}
+
 rapikanTepiPutih(mergedCanvas);
-        await showResult(
-          mergedCanvas,
-         namaPNG("-halaman-" +
-pendingPageNumber + "-" + i + "-landscape"),
-          safeName + " - Halaman " +
-          pendingPageNumber + " + " + i + " (Landscape)"
-        );
+
+await showResult(
+  mergedCanvas,
+  namaPNG(
+    "-halaman-" + pendingPageNumber + "-" + i + "-" + orientation
+  ),
+  safeName + " - Halaman " +
+  pendingPageNumber + " + " + i +
+  (orientation === "horizontal" ? " (Horizontal)" : " (Vertikal)")
+);
 
         // HAPUS CANVAS SEMENTARA
         pendingCanvas.width = 0;
