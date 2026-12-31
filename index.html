@@ -1132,28 +1132,48 @@ if (orientation === "horizontal") {
 
 } else {
 
+  const jarakVertikal = 5;
+
   mergedCanvas.width =
     Math.max(lebarKiri, lebarKanan) + tepiPutih * 2;
 
   mergedCanvas.height =
     pendingCanvas.height + pageCanvas.height +
-    jarakTengah + tepiPutih * 2;
+    jarakVertikal + tepiPutih * 2;
 
   const mergedCtx = mergedCanvas.getContext("2d");
+
   mergedCtx.fillStyle = "#FFFFFF";
-  mergedCtx.fillRect(0, 0, mergedCanvas.width, mergedCanvas.height);
+  mergedCtx.fillRect(
+    0, 0,
+    mergedCanvas.width,
+    mergedCanvas.height
+  );
+
+  // HALAMAN 1: POSISI TENGAH ATAS
+  const posisiX1 =
+    tepiPutih +
+    Math.floor((Math.max(lebarKiri, lebarKanan) - lebarKiri) / 2);
 
   mergedCtx.drawImage(
     pendingCanvas,
-    0, 0, lebarKiri, pendingCanvas.height,
-    tepiPutih, tepiPutih,
+    0, 0,
+    lebarKiri, pendingCanvas.height,
+    posisiX1, tepiPutih,
     lebarKiri, pendingCanvas.height
   );
 
+  // HALAMAN 2: POSISI TENGAH BAWAH
+  const posisiX2 =
+    tepiPutih +
+    Math.floor((Math.max(lebarKiri, lebarKanan) - lebarKanan) / 2);
+
   mergedCtx.drawImage(
     pageCanvas,
-    batasKiri, 0, lebarKanan, pageCanvas.height,
-    tepiPutih, pendingCanvas.height + jarakTengah + tepiPutih,
+    batasKiri, 0,
+    lebarKanan, pageCanvas.height,
+    posisiX2,
+    tepiPutih + pendingCanvas.height + jarakVertikal,
     lebarKanan, pageCanvas.height
   );
 
