@@ -370,15 +370,6 @@ footer {
   <section class="panel" id="convertPanel">
   <h3>2. Pengaturan Gambar</h3>
 
-    <div class="setting">
-      <label for="scale"><b>Resolusi gambar</b></label>
-      <select id="scale">
-        <option value="2">2x - Standar</option>
-        <option value="3" selected>3x - Tinggi</option>
-        <option value="4">4x - Sangat Tinggi</option>
-      </select>
-    </div>
-
   <div class="setting">
   <label for="orientation"><b>Format gambar</b></label>
   <select id="orientation">
@@ -386,7 +377,6 @@ footer {
     <option value="vertical">Gambar Vertikal</option>
   </select>
 </div>
-
 
     <button id="convertBtn" disabled>
       KONVERSI PDF KE GAMBAR
@@ -502,7 +492,6 @@ function jadwalkanPembersihan() {
 // =================================
 
 const settingIds = [
-  "scale",
   "orientation"
 ];
 // Ambil pengaturan terakhir saat web dibuka
@@ -772,11 +761,9 @@ const outputMode = "download";
 
 resultPanel.hidden = outputMode !== "preview";
 
-const scale = Number(document.getElementById("scale").value);
+const scale = 4;
 const orientation = document.getElementById("orientation").value;
 const sharpness = 2;
-
- 
 
   let completedImages = 0;
 // MEMPERTAJAM TULISAN
