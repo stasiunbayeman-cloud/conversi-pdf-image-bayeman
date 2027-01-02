@@ -1103,35 +1103,57 @@ const jarakTengah = 15;
 
 if (orientation === "horizontal") {
 
+  // PENGATURAN POSISI HALAMAN 2
+  const turunHalaman2 = 100;
+
   mergedCanvas.width =
     lebarKiri + jarakTengah + lebarKanan + tepiPutih * 2;
 
   mergedCanvas.height =
-    Math.max(pendingCanvas.height, pageCanvas.height) + tepiPutih * 2;
+    Math.max(
+      pendingCanvas.height,
+      pageCanvas.height + turunHalaman2
+    ) + tepiPutih * 2;
 
   const mergedCtx = mergedCanvas.getContext("2d");
-  mergedCtx.fillStyle = "#FFFFFF";
-  mergedCtx.fillRect(0, 0, mergedCanvas.width, mergedCanvas.height);
 
-  mergedCtx.drawImage(
-    pendingCanvas,
-    0, 0, lebarKiri, pendingCanvas.height,
-    tepiPutih,
-    tepiPutih + Math.floor(
-      (mergedCanvas.height - tepiPutih * 2 - pendingCanvas.height) / 2
-    ),
-    lebarKiri, pendingCanvas.height
+  // LATAR PUTIH
+  mergedCtx.fillStyle = "#FFFFFF";
+  mergedCtx.fillRect(
+    0, 0,
+    mergedCanvas.width,
+    mergedCanvas.height
   );
 
-// TURUNKAN POSISI HALAMAN 2
-const turunHalaman2 = 30;
-
-mergedCanvas.height =
-  Math.max(
+  // GAMBAR HALAMAN 1 (TETAP)
+  mergedCtx.drawImage(
+    pendingCanvas,
+    0, 0,
+    lebarKiri,
     pendingCanvas.height,
-    pageCanvas.height + 100
-  ) + tepiPutih * 2;
+    tepiPutih,
+    tepiPutih + Math.floor(
+      (mergedCanvas.height - tepiPutih * 2 -
+      pendingCanvas.height) / 2
+    ),
+    lebarKiri,
+    pendingCanvas.height
+  );
 
+  // GAMBAR HALAMAN 2 (TURUN)
+  mergedCtx.drawImage(
+    pageCanvas,
+    batasKiri,
+    0,
+    lebarKanan,
+    pageCanvas.height,
+    lebarKiri + jarakTengah + tepiPutih,
+    tepiPutih + turunHalaman2,
+    lebarKanan,
+    pageCanvas.height
+  );
+
+}
 } else {
 
   const jarakVertikal = 8;
