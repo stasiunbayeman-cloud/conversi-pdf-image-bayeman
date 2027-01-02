@@ -1126,13 +1126,11 @@ if (orientation === "horizontal") {
 // TURUNKAN POSISI HALAMAN 2
 const turunHalaman2 = 30;
 
-mergedCtx.drawImage(
-  pageCanvas,
-  batasKiri, 0, lebarKanan, pageCanvas.height,
-  lebarKiri + jarakTengah + tepiPutih,
-  tepiPutih + turunHalaman2,
-  lebarKanan, pageCanvas.height
-);
+mergedCanvas.height =
+  Math.max(
+    pendingCanvas.height,
+    pageCanvas.height + 100
+  ) + tepiPutih * 2;
 
 } else {
 
